@@ -1,0 +1,8 @@
+# Tales · 历史进度台账（PROGRESS_LOG.md · 冷归档）
+
+> **冷归档纪律**：日常开发严禁全量读取本文件；仅在每个里程碑或小阶段收尾时于末尾追加一行。
+
+| 日期 | 阶段 | 完成内容 | 验证结果 | Git Commit | 下一步 |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| 2026-11-28 | Plan | 调研兄弟仓库 `GEMINI.md` 与 Drive 协作范式，读取云端 `00_PROTOCOL` 与 `Tales_v1_AGY实施方案书`，摸底本机硬件与工具链，方案获批 | 方案文档获负责人批准 | — | 执行 M0 仓库初始化与 M1 制片流水线 MVP |
+| 2026-11-28 | M0+M1 | 完成仓库治理初始化（`GEMINI.md`/`docs/`/`verify.ps1`）、Python 3.12 CUDA+OmniVoice 环境、完整 M1 流水线脚本与 8 项单测；本机 RTX 2060 6GB 零 OOM 合成《西游记》第 1 回 140 句（峰值 2,286 MB，成片 22m22s，-17.4 LUFS），提交 `M1_handoff.md` 与 30s 样片 | `verify.ps1` 8/8 PASS；`validate_book_dir` 0 错误 | 待补 commit | 等待负责人试听验收后启动 M2 |

@@ -1,0 +1,47 @@
+# Python & virtualenvs
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Heavy local artifacts (NEVER commit or sync to Drive)
+work/
+output_books/
+dist/
+models/
+hf_cache/
+*.wav
+*.mp3
+*.m4a
+*.flac
+*.ogg
+*.pt
+*.pth
+*.safetensors
+*.bin
+*.ckpt
+*.onnx
+
+# Keep small test fixture / reference templates if explicitly tracked later
+!pipeline/tests/fixtures/*.json
+!pipeline/tests/fixtures/*.txt
+
+# Android build & signing secrets
+android_app/.gradle/
+android_app/.idea/
+android_app/build/
+android_app/app/build/
+android_app/local.properties
+android_app/keystore.properties
+android_app/*.jks
+android_app/*.keystore
+*.apk
+*.aab
+
+# OS / IDE clutter
+.DS_Store
+Thumbs.db
+*.tmp
+*.log

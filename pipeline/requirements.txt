@@ -1,0 +1,12 @@
+# Core pipeline dependencies (install PyTorch CUDA first via --extra-index-url)
+omnivoice
+soundfile>=0.12.1
+numpy>=1.26.0
+mutagen>=1.47.0
+Pillow>=10.0.0
+ebooklib>=0.18
+beautifulsoup4>=4.12.0
+cn2an>=0.5.22
+edge-tts>=6.1.0
+imageio-ffmpeg>=0.5.1
+pytest>=8.0.0
