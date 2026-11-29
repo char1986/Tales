@@ -16,3 +16,8 @@
 ## 3. M1 首发书目与参考音色口径（2026-11-28 拍板）
 - **首发测试书目**：公版《西游记》第 1 回（M1 跑通后再扩前 5 回及其他书目）。
 - **参考音色测试过渡**：家长真人 5–8 秒音频尚未录制；M1 先使用内置自动生成的 6 秒干净中文测试参考音跑通 OmniVoice 零样本克隆全链路与 6GB 显存实测，待家长放入 `pipeline/voices/ref_dad.wav` + `ref_dad.txt` 后一键切换生成正式 30 秒试听样片。
+
+## 4. M2 升级口径与零外部 API 原则（2026-11-29 拍板）
+- **主力 TTS 引擎切换为 Qwen3-TTS（Apache 2.0）**：保留 M1 的 OmniVoice（`.venv`）作为可选备用，为 Qwen3-TTS 建立独立隔离环境 `.venv_qwen3`（因 `qwen-tts 0.1.1` 锁定 `transformers==4.57.3`，避免与 OmniVoice 的 `transformers==5.24.1` 冲突）。
+- **不接入任何外部大模型 API**：所有儿童适龄剧本改编工作全部由 **Gemini 或 AGY 直接完成**，不写外部 API 调用、不配外部 Key；先完成 5 角色试音选角并锁进 `cast.json`、跑通第 1 回黄金样板完整版，再定第 2–5 回的剧本改写工作方式。
+- **国内镜像下载**：PyPI 走清华源 `https://pypi.tuna.tsinghua.edu.cn/simple/`，Hugging Face 走 `HF_ENDPOINT=https://hf-mirror.com`。
