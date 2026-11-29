@@ -2,6 +2,7 @@ package com.family.tales.ui
 
 import android.app.Application
 import android.content.ComponentName
+import android.content.Intent
 import android.net.Uri
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
@@ -11,9 +12,13 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.family.tales.TalesApplication
 import com.family.tales.data.AppSettingsEntity
+import com.family.tales.data.AppUpdateManager
 import com.family.tales.data.BookEntity
 import com.family.tales.data.BookShelfItem
 import com.family.tales.data.ChapterEntity
+import com.family.tales.data.UpdateCheckResult
+import com.family.tales.data.ZipBookImporter
+import com.family.tales.domain.AppUpdateInfo
 import com.family.tales.domain.PlaybackConstants
 import com.family.tales.domain.ResumeRewindPolicy
 import com.family.tales.domain.SleepTimerPreset
@@ -51,8 +56,18 @@ data class NowPlayingUiState(
     val hasNextChapter: Boolean get() = queueSize > 0 && currentQueueIndex < queueSize - 1
 }
 
+data class AppUpdateUiState(
+    val isChecking: Boolean = false,
+    val isDownloading: Boolean = false,
+    val downloadProgress: Float = 0f,
+    val availableUpdate: AppUpdateInfo? = null,
+    val statusMessage: String? = null,
+)
+
 class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = (application as TalesApplication).repository
+    private val zipImporter = ZipBookImporter(application)
+    private val updateManager = AppUpdateManager(application)
 
     val bookshelf: StateFlow<List<BookShelfItem>> = repository.bookshelfFlow.stateIn(
         scope = viewModelScope,
@@ -76,6 +91,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _isScanning = MutableStateFlow(false)
     val isScanning: StateFlow<Boolean> = _isScanning.asStateFlow()
+
+    private val _updateState = MutableStateFlow(AppUpdateUiState())
+    val updateState: StateFlow<AppUpdateUiState> = _updateState.asStateFlow()
 
     private var controllerFuture: ListenableFuture<MediaController>? = null
     private var controller: MediaController? = null
@@ -334,6 +352,82 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun dismissScanMessage() {
         _scanMessage.value = null
+    }
+
+    fun importZipBook(zipUri: Uri) {
+        viewModelScope.launch {
+            _isScanning.value = true
+            _scanMessage.value = "正在校验并导入 .zip 书包..."
+            try {
+                val res = zipImporter.importZip(zipUri)
+                repository.scanLibrary()
+                _scanMessage.value =
+                    "导入成功：《${res.bookTitle}》导入 ${res.importedChapterCount} 回（现共 ${res.totalChapterCount} 回，已有进度已保留）"
+            } catch (e: Exception) {
+                _scanMessage.value = "导入失败：${e.message ?: "压缩包格式有误"}"
+            } finally {
+                _isScanning.value = false
+            }
+        }
+    }
+
+    fun checkForAppUpdate() {
+        if (_updateState.value.isChecking || _updateState.value.isDownloading) return
+        viewModelScope.launch {
+            _updateState.value = _updateState.value.copy(
+                isChecking = true,
+                statusMessage = "正在查询 GitHub Releases 最新版本...",
+            )
+            when (val res = updateManager.checkForUpdate()) {
+                is UpdateCheckResult.UpdateAvailable -> {
+                    _updateState.value = AppUpdateUiState(
+                        isChecking = false,
+                        availableUpdate = res.info,
+                        statusMessage = "发现新版本 ${res.info.latestVersion}！",
+                    )
+                }
+                is UpdateCheckResult.UpToDate -> {
+                    _updateState.value = AppUpdateUiState(
+                        isChecking = false,
+                        statusMessage = "当前已是最新版本（v${res.currentVersion}）",
+                    )
+                }
+                is UpdateCheckResult.Error -> {
+                    _updateState.value = AppUpdateUiState(
+                        isChecking = false,
+                        statusMessage = res.message,
+                    )
+                }
+            }
+        }
+    }
+
+    fun downloadAndInstallUpdate(onInstallIntentReady: (Intent) -> Unit) {
+        val info = _updateState.value.availableUpdate ?: return
+        if (_updateState.value.isDownloading) return
+        viewModelScope.launch {
+            _updateState.value = _updateState.value.copy(
+                isDownloading = true,
+                downloadProgress = 0f,
+                statusMessage = "正在下载 ${info.apkName}...",
+            )
+            try {
+                val intent = updateManager.downloadApkAndBuildInstallIntent(info) { progress ->
+                    _updateState.value = _updateState.value.copy(downloadProgress = progress)
+                }
+                _updateState.value = _updateState.value.copy(
+                    isDownloading = false,
+                    downloadProgress = 1f,
+                    statusMessage = "下载完成，正在调起系统安装器...",
+                )
+                onInstallIntentReady(intent)
+            } catch (e: Exception) {
+                _updateState.value = _updateState.value.copy(
+                    isDownloading = false,
+                    statusMessage = "下载或安装失败：${e.message ?: "请稍后重试"}",
+                )
+            }
+        }
     }
 
     fun setRewindOnResume(enabled: Boolean) {

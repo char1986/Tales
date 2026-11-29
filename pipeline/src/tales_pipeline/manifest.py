@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import re
+import zipfile
 
 SCHEMA_VERSION = "1.0"
 SAFE_FILENAME_RE = re.compile(r'[<>:"/\\|?*\x00-\x1f]+')
@@ -139,3 +140,31 @@ def validate_book_dir(book_dir: Path) -> list[str]:
             errors.append(f"chapters[{pos}].intro_text must be string")
 
     return errors
+
+
+def pack_book_dir_to_zip(book_dir: Path, zip_out: Path) -> Path:
+    """Pack a validated Books/<book_id>/ folder into a portable single-file .zip bundle."""
+    errors = validate_book_dir(book_dir)
+    if errors:
+        raise ValueError(f"Cannot zip invalid book dir {book_dir}: {errors}")
+
+    data = json.loads((book_dir / "book.json").read_text(encoding="utf-8"))
+    book_id = str(data["book_id"]).strip()
+    if not book_id or "/" in book_id or "\\" in book_id or ".." in book_id:
+        raise ValueError(f"Unsafe book_id for zip archive: {book_id!r}")
+
+    files_to_pack: list[tuple[Path, str, int]] = [
+        (book_dir / "book.json", f"{book_id}/book.json", zipfile.ZIP_DEFLATED),
+        (book_dir / str(data["cover_file"]), f"{book_id}/{data['cover_file']}", zipfile.ZIP_STORED),
+    ]
+    for ch in data["chapters"]:
+        audio_name = str(ch["audio_file"])
+        files_to_pack.append((book_dir / audio_name, f"{book_id}/{audio_name}", zipfile.ZIP_STORED))
+
+    zip_out.parent.mkdir(parents=True, exist_ok=True)
+    tmp_zip = zip_out.with_suffix(".zip.tmp")
+    with zipfile.ZipFile(tmp_zip, mode="w") as zf:
+        for src_path, arcname, compression in files_to_pack:
+            zf.write(src_path, arcname=arcname, compress_type=compression)
+    os.replace(tmp_zip, zip_out)
+    return zip_out

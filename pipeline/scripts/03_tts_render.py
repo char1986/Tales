@@ -55,21 +55,37 @@ def main() -> None:
         )
         if parsed.fallback_speakers:
             print(f"[03_tts_render] WARNING: unknown speakers fell back to narrator: {parsed.fallback_speakers}")
+
+        existing_chapters: list[dict] = []
+        if chapters_json.exists():
+            try:
+                old_data = json.loads(chapters_json.read_text(encoding="utf-8"))
+                existing_chapters = [
+                    c for c in old_data.get("chapters", []) if c.get("chapter_id") != parsed.chapter_id
+                ]
+            except Exception:
+                existing_chapters = []
+
+        merged_chapters = sorted(
+            existing_chapters + [parsed.to_chapter_dict()],
+            key=lambda c: int(c.get("index", 0)),
+        )
         payload = {
             "book_id": args.book_id,
             "source_file": str(args.script),
             "mode": "multirole",
             "max_chars": args.max_chars,
-            "chapter_count": 1,
-            "chapters": [parsed.to_chapter_dict()],
+            "chapter_count": len(merged_chapters),
+            "chapters": merged_chapters,
         }
         write_json_atomic(chapters_json, payload)
         speaker_counts: dict[str, int] = {}
         for s in parsed.segments:
             speaker_counts[s.speaker] = speaker_counts.get(s.speaker, 0) + 1
         print(
-            f"[03_tts_render] Parsed {parsed.title}: {len(parsed.segments)} segments "
-            f"(max_len={max(len(s.text) for s in parsed.segments)}), speakers={speaker_counts}",
+            f"[03_tts_render] Merged {parsed.chapter_id} ({parsed.title}): {len(parsed.segments)} segments "
+            f"(max_len={max(len(s.text) for s in parsed.segments)}), speakers={speaker_counts} "
+            f"(total chapters in chapters.json={len(merged_chapters)})",
             flush=True,
         )
 

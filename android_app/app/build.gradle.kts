@@ -23,17 +23,27 @@ android {
         applicationId = "com.family.tales"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "0.3.0-m3"
+        versionCode = 10
+        versionName = "1.0.0"
     }
 
+    val envStorePath = System.getenv("ANDROID_KEYSTORE_PATH")
+    val hasReleaseSigning = !envStorePath.isNullOrBlank() || keystorePropsFile.exists()
+
     signingConfigs {
-        if (keystorePropsFile.exists()) {
+        if (hasReleaseSigning) {
             create("release") {
-                storeFile = rootProject.file(keystoreProps.getProperty("storeFile", "tales-release.jks"))
-                storePassword = keystoreProps.getProperty("storePassword", "")
-                keyAlias = keystoreProps.getProperty("keyAlias", "tales")
-                keyPassword = keystoreProps.getProperty("keyPassword", "")
+                if (!envStorePath.isNullOrBlank()) {
+                    storeFile = file(envStorePath)
+                    storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD") ?: ""
+                    keyAlias = System.getenv("ANDROID_KEY_ALIAS") ?: "tales"
+                    keyPassword = System.getenv("ANDROID_KEY_PASSWORD") ?: ""
+                } else {
+                    storeFile = rootProject.file(keystoreProps.getProperty("storeFile", "tales-release.jks"))
+                    storePassword = keystoreProps.getProperty("storePassword", "")
+                    keyAlias = keystoreProps.getProperty("keyAlias", "tales")
+                    keyPassword = keystoreProps.getProperty("keyPassword", "")
+                }
             }
         }
     }
@@ -45,7 +55,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            if (keystorePropsFile.exists()) {
+            if (hasReleaseSigning) {
                 signingConfig = signingConfigs.getByName("release")
             }
         }

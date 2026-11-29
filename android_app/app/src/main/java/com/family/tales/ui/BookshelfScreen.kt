@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoStories
+import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -37,6 +38,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -66,6 +68,7 @@ fun BookshelfScreen(
     nowPlaying: NowPlayingUiState,
     isScanning: Boolean,
     scanMessage: String?,
+    onImportZip: () -> Unit,
     onPickFolder: () -> Unit,
     onRescan: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -100,7 +103,10 @@ fun BookshelfScreen(
                     }
                 },
                 actions = {
-                    IconButton(onClick = onPickFolder) {
+                    IconButton(onClick = onImportZip, enabled = !isScanning) {
+                        Icon(Icons.Rounded.FileDownload, contentDescription = "导入 .zip 书包")
+                    }
+                    IconButton(onClick = onPickFolder, enabled = !isScanning) {
                         Icon(Icons.Rounded.FolderOpen, contentDescription = "选择书库文件夹")
                     }
                     IconButton(onClick = onRescan, enabled = !isScanning) {
@@ -159,6 +165,7 @@ fun BookshelfScreen(
 
             if (books.isEmpty()) {
                 EmptyLibraryOnboarding(
+                    onImportZip = onImportZip,
                     onPickFolder = onPickFolder,
                     modifier = Modifier.fillMaxSize(),
                 )
@@ -309,6 +316,7 @@ fun BookCoverImage(
 
 @Composable
 private fun EmptyLibraryOnboarding(
+    onImportZip: () -> Unit,
     onPickFolder: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -344,27 +352,41 @@ private fun EmptyLibraryOnboarding(
         Spacer(Modifier.height(10.dp))
 
         Text(
-            text = "把电脑制片好的 Books 文件夹拷贝到手机里，\n再点下方按钮授权一次，就能离线畅听啦！",
+            text = "推荐直接导入下载好的 .zip 单文件书包，\n或者授权手机里的 Books 文件夹离线畅听！",
             color = TalesColors.InkSecondary,
             fontSize = 14.sp,
             textAlign = TextAlign.Center,
             lineHeight = 22.sp,
         )
 
-        Spacer(Modifier.height(26.dp))
+        Spacer(Modifier.height(24.dp))
 
         Button(
-            onClick = onPickFolder,
+            onClick = onImportZip,
             colors = ButtonDefaults.buttonColors(
-                containerColor = TalesColors.NavyDeep,
-                contentColor = Color.White,
+                containerColor = TalesColors.WarmGold,
+                contentColor = TalesColors.NavyDeep,
             ),
             shape = RoundedCornerShape(16.dp),
             contentPadding = PaddingValues(horizontal = 28.dp, vertical = 16.dp),
+            modifier = Modifier.fillMaxWidth(),
         ) {
-            Icon(Icons.Rounded.FolderOpen, contentDescription = null)
+            Icon(Icons.Rounded.FileDownload, contentDescription = null)
             Spacer(Modifier.width(10.dp))
-            Text("选择手机上的 Books 文件夹", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text("一键导入 .zip 书包（推荐）", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        }
+
+        Spacer(Modifier.height(12.dp))
+
+        OutlinedButton(
+            onClick = onPickFolder,
+            shape = RoundedCornerShape(16.dp),
+            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Icon(Icons.Rounded.FolderOpen, contentDescription = null, tint = TalesColors.NavyDeep)
+            Spacer(Modifier.width(10.dp))
+            Text("选择手机上的 Books 文件夹", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = TalesColors.NavyDeep)
         }
     }
 }

@@ -1,6 +1,7 @@
 """Unit tests for text splitting, Chinese normalization, and book.json manifest contract."""
 
 from pathlib import Path
+import zipfile
 import numpy as np
 import soundfile as sf
 
@@ -9,6 +10,7 @@ from tales_pipeline.manifest import (
     BookManifest,
     ChapterManifest,
     SCHEMA_VERSION,
+    pack_book_dir_to_zip,
     sanitize_chapter_audio_filename,
     validate_book_dir,
     write_json_atomic,
@@ -135,3 +137,12 @@ def test_manifest_and_ffmpeg_pack_roundtrip(tmp_path: Path) -> None:
     write_json_atomic(book_dir / "book.json", manifest.to_dict())
     errors = validate_book_dir(book_dir)
     assert errors == []
+
+    zip_path = pack_book_dir_to_zip(book_dir, tmp_path / "xiyouji_ch001.zip")
+    assert zip_path.exists()
+    with zipfile.ZipFile(zip_path, "r") as zf:
+        names = set(zf.namelist())
+        assert "xiyouji/book.json" in names
+        assert "xiyouji/cover.jpg" in names
+        assert f"xiyouji/{audio_name}" in names
+        assert all(".." not in n and not n.startswith("/") for n in names)

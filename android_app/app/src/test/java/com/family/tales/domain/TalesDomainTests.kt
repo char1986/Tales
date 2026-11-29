@@ -134,4 +134,64 @@ class TalesDomainTests {
         val ratio = LibraryMerger.computeBookProgressRatio(chapters, plan.preservedProgress["xiyouji"])
         assertEquals(0.625f, ratio, 0.001f)
     }
+
+    @Test
+    fun zipImportValidatorBlocksZipSlipAndMergesChaptersIncrementally() {
+        assertEquals(null, ZipImportValidator.sanitizeEntryPath("../evil.mp3"))
+        assertEquals(null, ZipImportValidator.sanitizeEntryPath("xiyouji/../../evil.mp3"))
+        assertEquals(null, ZipImportValidator.sanitizeEntryPath("/etc/passwd"))
+        assertEquals(null, ZipImportValidator.sanitizeEntryPath("C:\\Windows\\evil.exe"))
+        assertEquals("xiyouji/book.json", ZipImportValidator.sanitizeEntryPath("xiyouji\\book.json"))
+
+        val existing = BookManifestDto(
+            schemaVersion = "1.0",
+            bookId = "xiyouji",
+            title = "西游记",
+            author = "吴承恩",
+            coverFile = "cover.jpg",
+            chapters = listOf(
+                ChapterManifestDto(1, "ch_001", "第1回", "001.mp3", 659, "intro1"),
+            ),
+        )
+        val incoming = BookManifestDto(
+            schemaVersion = "1.0",
+            bookId = "xiyouji",
+            title = "西游记（少年畅听版）",
+            author = "吴承恩",
+            coverFile = "cover.jpg",
+            chapters = listOf(
+                ChapterManifestDto(2, "ch_002", "第2回", "002.mp3", 520, "intro2"),
+            ),
+        )
+        val merged = ZipImportValidator.mergeManifests(existing, incoming)
+        assertEquals(2, merged.chapters.size)
+        assertEquals("ch_001", merged.chapters[0].chapterId)
+        assertEquals("ch_002", merged.chapters[1].chapterId)
+        assertEquals(2, merged.chapters[1].index)
+    }
+
+    @Test
+    fun appVersionComparatorParsesGithubReleaseAndSemVer() {
+        assertTrue(AppVersionComparator.isNewerVersion("0.3.0-m3", "v1.0.0"))
+        assertTrue(AppVersionComparator.isNewerVersion("1.0.0", "v1.0.1"))
+        assertTrue(AppVersionComparator.isNewerVersion("1.0.9", "v1.1.0"))
+        assertFalse(AppVersionComparator.isNewerVersion("1.0.0", "v1.0.0"))
+        assertFalse(AppVersionComparator.isNewerVersion("1.1.0", "v1.0.5"))
+
+        val releaseJson = """
+            {
+              "tag_name": "v1.1.0",
+              "name": "Tales v1.1.0",
+              "body": "支持一键导入 .zip 书包",
+              "html_url": "https://github.com/char1986/Tales/releases/tag/v1.1.0",
+              "assets": [
+                {"name": "checksums.txt", "browser_download_url": "https://example.com/c.txt", "size": 100},
+                {"name": "Tales-v1.1.0-release.apk", "browser_download_url": "https://example.com/t.apk", "size": 20000000}
+              ]
+            }
+        """.trimIndent()
+        val dto = AppVersionComparator.parseReleaseJson(releaseJson)
+        val apk = AppVersionComparator.selectApkAsset(dto)
+        assertEquals("Tales-v1.1.0-release.apk", apk?.name)
+    }
 }

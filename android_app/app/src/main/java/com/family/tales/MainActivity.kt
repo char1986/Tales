@@ -52,6 +52,7 @@ class MainActivity : ComponentActivity() {
                 TalesAppRoot(
                     viewModel = viewModel,
                     onPersistTreePermission = { uri -> persistSafTreePermission(uri) },
+                    onLaunchIntent = { intent -> startActivity(intent) },
                 )
             }
         }
@@ -82,6 +83,7 @@ class MainActivity : ComponentActivity() {
 private fun TalesAppRoot(
     viewModel: MainViewModel,
     onPersistTreePermission: (Uri) -> String,
+    onLaunchIntent: (Intent) -> Unit,
 ) {
     val books by viewModel.bookshelf.collectAsState()
     val settings by viewModel.settings.collectAsState()
@@ -89,6 +91,7 @@ private fun TalesAppRoot(
     val sleepTimer by viewModel.sleepTimer.collectAsState()
     val isScanning by viewModel.isScanning.collectAsState()
     val scanMessage by viewModel.scanMessage.collectAsState()
+    val updateState by viewModel.updateState.collectAsState()
 
     var route by remember { mutableStateOf<TalesRoute>(TalesRoute.Bookshelf) }
     var previousRoute by remember { mutableStateOf<TalesRoute>(TalesRoute.Bookshelf) }
@@ -100,6 +103,18 @@ private fun TalesAppRoot(
             val displayName = onPersistTreePermission(uri)
             viewModel.onSafFolderPicked(uri, displayName)
         }
+    }
+
+    val zipLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri: Uri? ->
+        if (uri != null) {
+            viewModel.importZipBook(uri)
+        }
+    }
+
+    val launchZipPicker = {
+        zipLauncher.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
     }
 
     BackHandler(enabled = route != TalesRoute.Bookshelf) {
@@ -117,6 +132,7 @@ private fun TalesAppRoot(
                 nowPlaying = nowPlaying,
                 isScanning = isScanning,
                 scanMessage = scanMessage,
+                onImportZip = launchZipPicker,
                 onPickFolder = { safLauncher.launch(null) },
                 onRescan = { viewModel.rescanLibrary(silent = false) },
                 onOpenSettings = { route = TalesRoute.Settings },
@@ -184,11 +200,19 @@ private fun TalesAppRoot(
         TalesRoute.Settings -> {
             SettingsScreen(
                 settings = settings,
+                isScanning = isScanning,
+                scanMessage = scanMessage,
+                updateState = updateState,
                 onBack = { route = TalesRoute.Bookshelf },
+                onImportZip = launchZipPicker,
                 onPickFolder = { safLauncher.launch(null) },
                 onRescan = { viewModel.rescanLibrary(silent = false) },
                 onToggleRewind = { viewModel.setRewindOnResume(it) },
                 onToggleSteeringSeek = { viewModel.setSteeringWheelSeekMode(it) },
+                onCheckUpdate = { viewModel.checkForAppUpdate() },
+                onDownloadUpdate = {
+                    viewModel.downloadAndInstallUpdate { installIntent -> onLaunchIntent(installIntent) }
+                },
             )
         }
     }

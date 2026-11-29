@@ -21,6 +21,7 @@ from tales_pipeline.manifest import (
     BookManifest,
     ChapterManifest,
     SCHEMA_VERSION,
+    pack_book_dir_to_zip,
     sanitize_chapter_audio_filename,
     validate_book_dir,
     write_json_atomic,
@@ -48,6 +49,7 @@ def main() -> None:
         default="",
         help="Comma-separated speakers to auto-locate in preview window (e.g. 'narrator,wukong,puti')",
     )
+    parser.add_argument("--zip-out", type=Path, default=None, help="Optional path to export portable single-file .zip bundle")
     parser.add_argument("--bitrate", default="128k", help="MP3 bitrate (96k or 128k)")
     args = parser.parse_args()
 
@@ -145,6 +147,11 @@ def main() -> None:
             print(f"[04_pack_book] auto-selected preview start={start_sec:.2f}s for speakers={sorted(req_speakers)}")
         extract_preview_mp3(first_mp3, args.preview_out, start_sec=start_sec, duration_sec=args.preview_duration)
         print(f"[04_pack_book] exported {args.preview_duration:.0f}s preview -> {args.preview_out}")
+
+    if args.zip_out is not None:
+        packed_zip = pack_book_dir_to_zip(book_dir, args.zip_out)
+        zip_mb = packed_zip.stat().st_size / (1024 * 1024)
+        print(f"[04_pack_book] exported zip bundle -> {packed_zip} ({zip_mb:.2f} MB)")
 
     print(f"[04_pack_book] SUCCESS: {book_dir} ({len(chapter_manifests)} chapters, schema v{SCHEMA_VERSION} valid)")
 
