@@ -1,0 +1,6 @@
+<resources>
+    <style name="Theme.Tales" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">#1E3252</item>
+        <item name="android:navigationBarColor">#FAF6F0</item>
+    </style>
+</resources>

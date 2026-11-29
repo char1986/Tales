@@ -67,6 +67,18 @@ function Invoke-AndroidChecks {
         if ($LASTEXITCODE -ne 0) {
             throw "Gradle build failed with exit code $LASTEXITCODE"
         }
+
+        $apkRel = if ($Release) { "app\build\outputs\apk\release\app-release.apk" } else { "app\build\outputs\apk\debug\app-debug.apk" }
+        $apkSrc = Join-Path $androidDir $apkRel
+        if (Test-Path $apkSrc) {
+            $distDir = Join-Path $repoRoot "dist"
+            New-Item -ItemType Directory -Force -Path $distDir | Out-Null
+            $apkName = if ($Release) { "Tales-release.apk" } else { "Tales-debug.apk" }
+            $apkDst = Join-Path $distDir $apkName
+            Copy-Item -Path $apkSrc -Destination $apkDst -Force
+            $sizeMb = [Math]::Round((Get-Item $apkDst).Length / 1MB, 2)
+            Write-Host "[Tales] Exported APK -> $apkDst ($sizeMb MB)" -ForegroundColor Green
+        }
         Write-Host "[Tales] Android Gradle PASS" -ForegroundColor Green
     } finally {
         Pop-Location

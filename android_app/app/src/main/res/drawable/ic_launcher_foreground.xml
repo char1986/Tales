@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Warm storybook moon + headphones silhouette -->
+    <path
+        android:fillColor="#F0C674"
+        android:pathData="M54,28 A26,26 0 1,1 54,80 A20,20 0 1,0 54,28 Z" />
+    <path
+        android:fillColor="#FFF8E8"
+        android:pathData="M34,54 C34,42 43,34 54,34 C65,34 74,42 74,54 L70,54 C70,45 63,38 54,38 C45,38 38,45 38,54 Z" />
+    <path
+        android:fillColor="#FFF8E8"
+        android:pathData="M31,53 h7 a3,3 0 0,1 3,3 v12 a3,3 0 0,1 -3,3 h-4 a6,6 0 0,1 -6,-6 v-6 a6,6 0 0,1 3,-6 z" />
+    <path
+        android:fillColor="#FFF8E8"
+        android:pathData="M70,53 h7 a6,6 0 0,1 3,6 v6 a6,6 0 0,1 -6,6 h-4 a3,3 0 0,1 -3,-3 v-12 a3,3 0 0,1 3,-3 z" />
+</vector>

@@ -3,26 +3,22 @@
 > **维护规则**：严格保持 `< 3 KB`，每次阶段切换或完成里程碑后立即刷新。
 
 ## 当前状态
-- **当前里程碑**：`M2 第 1 回多角色完整版已完工并提交 M2_ch001_handoff.md`，**等待负责人听感验收并拍板第 2–5 回剧本改写方式（或直接进入 M3 安卓 App）**
-- **最后更新**：2026-11-29
-- **M2 Ch.1 实测基线（本机 RTX 2060 6GB）**：
-  - 锁定 5 角色 `pipeline/voices/cast.json`：`narrator=B`、`wukong=A`、`yudi=B`、`puti=B`、`crowd=A`；
-  - 模型：`Qwen/Qwen3-TTS-12Hz-0.6B-Base`（经魔搭 `modelscope.cn` 国内直连下载），原生 **`bfloat16`** + `sdpa`（避开 Turing `float16` 溢出坑）；
-  - 全章 96/96 句 **0 OOM / 0 异常**，PyTorch 峰值显存 **3,248.9 MB alloc / 3,432.0 MB res**，耗时 32 分 11 秒（RTF 3.10）；
-  - 成品：`output_books/Books/xiyouji/001_石猴出世，漂洋过海拜师父.mp3`（**10 分 59 秒**，`10.05 MB`，`-16.6 LUFS`，300/420/650ms 多角色停顿），`book.json` v1.0 0 错误；
-  - 60 秒三角色样片（拜师赐名段 `narrator+puti+wukong`）：已上传 `GDrive/Repo/Tales/03_books_pipeline/M2_xiyouji_ch001_multirole_60s_preview.mp3`；
-  - 自动化验收：`pwsh ./scripts/verify.ps1` **12 / 12 PASS**。
+- **当前里程碑**：`M3 安卓儿童听书 App 核心播放器 MVP 已完成构建并提交 M3_handoff.md`，**等待负责人真机装包实测验收**（同时第 2 回 A/B 盲写稿 `xiyouji_ch002_agy_draft.md` 已提交待对比）
+- **最后更新**：2026-11-30
+- **M3 交付基线**：
+  - 工程路径：`android_app/`（AGP 8.7.3 + Kotlin 2.0.21 + Compose BOM 2024.12.01 + Media3 1.5.1 + Room 2.6.1 KSP + Coil 2.7.0，零 GMS 依赖）；
+  - 核心功能：SAF `Books/` 离线扫描与封面缓存、`book.json` v1.0 契约校验、2 列大封面书架与底部 `MiniPlayerBar`、可展开章节背景导读、Media3 后台服务 + 5 秒断点落盘 + 暂停回退 3 秒、4 档睡前定时（最后 15 秒渐弱关机）、已预埋 M4 所需 `CoverContentProvider` / `onPlaybackResumption()` / 方向盘映射开关 / 特斯拉提示；
+  - 构建产物：`dist/Tales-debug.apk`（`19.32 MB`），一键部署脚本 `scripts/deploy_android.ps1`；
+  - 自动化验收：`pwsh ./scripts/verify.ps1` 全绿（Python **12/12** + Android JVM **6/6** + Debug APK 0 警告编译通过）。
 
-## 关键工程基线与红线
-- **零外部大模型 API**：所有剧本改编由 Gemini / AGY 直接完成，不接外部 API；
-- **模型下载国内源**：PyPI 走清华源，Qwen3-TTS 权重走阿里魔搭 `modelscope.cn`（`hf-mirror.com` 当前 308 跳转不可用）；
-- **双环境隔离**：`.venv`（OmniVoice）与 `.venv_qwen3`（Qwen3-TTS `bfloat16`）；
-- **双机自适应**：RTX 2060 6GB 自动 `0.6B-Base + bfloat16`，RTX 4060 8GB 自动 `1.7B-Base + bfloat16`。
+## 制片线基线（M1–M2）
+- 主力引擎：Qwen3-TTS（`.venv_qwen3`，魔搭 `modelscope.cn` 国内源，原生 `bfloat16`），已锁定 5 角色 `pipeline/voices/cast.json` 并产出《西游记》第 1 回完整版（10m59s）；
+- 零外部大模型 API：第 2 回已完成独立盲写 `03_books_pipeline/xiyouji_ch002_agy_draft.md`（1,958 汉字，71 句）。
 
-## 下一步（等负责人确认）
-1. 试听 60 秒三角色样片与完整第 1 回 MP3（可拷入手机/特斯拉车机先测真实听感）；
-2. 确认后定夺：继续由 Gemini/AGY 改写并批量生成《西游记》第 2–5 回，或并行启动 **M3（安卓儿童听书 App 核心 MVP）**。
+## 下一步（等负责人实测与拍板）
+1. 手机安装 `dist/Tales-debug.apk` + 拷入 `output_books/Books/xiyouji` 做 M3 真机验收（并可顺手在特斯拉上初测蓝牙显示与按键）；
+2. 根据真机与车机实测反馈进入 **M4（特斯拉蓝牙联调精修 + 正式签名 Release APK）**，并按 A/B 对比结果继续第 2–5 回剧本制片。
 
 ## 有效文档路径
 - 永久规则：`GEMINI.md` | 拍板决策：`docs/DESIGN_DECISIONS.md` | 冷历史台账：`docs/PROGRESS_LOG.md`
-- M2 第 1 回汇报：`GDrive/Repo/Tales/02_handoffs/M2_ch001_handoff.md`
+- M3 交付汇报：`GDrive/Repo/Tales/02_handoffs/M3_handoff.md`
