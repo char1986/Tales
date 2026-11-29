@@ -1,0 +1,41 @@
+{
+  "book_id": "xiyouji",
+  "engine": "qwen3",
+  "speakers": {
+    "narrator": {
+      "display_name": "旁白（温柔知心大姐姐）",
+      "source_audition": "02_narrator_B_温柔知心大姐姐",
+      "ref_audio": "pipeline/voices/xiyouji/narrator.wav",
+      "ref_text": "欢迎来到《西游记》的第一集！今天咱们就从头讲起，看看这只从石头缝里蹦出来的小猴子，是怎么当上美猴王的。",
+      "speed": 1.0
+    },
+    "wukong": {
+      "display_name": "孙悟空（清亮机灵少年音）",
+      "source_audition": "04_wukong_A_清亮机灵少年音",
+      "ref_audio": "pipeline/voices/xiyouji/wukong.wav",
+      "ref_text": "大造化！大造化！里面没水，是个遮风挡雨的超级大房子！太棒了！从今天起，我就叫孙悟空啦！",
+      "speed": 1.05
+    },
+    "yudi": {
+      "display_name": "玉皇大帝（雍容儒雅玉帝音）",
+      "source_audition": "08_yudi_B_雍容儒雅玉帝音",
+      "ref_audio": "pipeline/voices/xiyouji/yudi.wav",
+      "ref_text": "哦，原来是天地精华生出来的小东西，没什么稀奇的。且让他去吧，不必大惊小怪。",
+      "speed": 0.96
+    },
+    "puti": {
+      "display_name": "菩提祖师（清雅飘逸得道仙师）",
+      "source_audition": "10_puti_B_清雅飘逸得道仙师",
+      "ref_audio": "pipeline/voices/xiyouji/puti.wav",
+      "ref_text": "我门下有十二个辈分字，排到你正好是第十辈的悟字。从今往后，你就叫——孙悟空！",
+      "speed": 0.95
+    },
+    "crowd": {
+      "display_name": "配角群像（爽朗热情山间大叔）",
+      "source_audition": "11_crowd_A_爽朗热情山间大叔",
+      "ref_audio": "pipeline/voices/xiyouji/crowd.wav",
+      "ref_text": "哎呀，你认错人啦！我哪是什么神仙，我就是个普普通通的砍柴人。顺着这条路往南走七八里，就是斜月三星洞！",
+      "speed": 1.02
+    }
+  }
+}

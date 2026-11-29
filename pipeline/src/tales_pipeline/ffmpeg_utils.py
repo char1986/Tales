@@ -48,30 +48,108 @@ def _resample_linear(audio: np.ndarray, src_sr: int, dst_sr: int) -> np.ndarray:
     return np.interp(x_new, x_old, audio).astype(np.float32)
 
 
-def concat_segments_to_mp3(
-    segment_items: list[tuple[Path, bool]],
+def compute_pause_ms(
+    is_para_end: bool,
+    prev_speaker: str | None = None,
+    next_speaker: str | None = None,
+    sentence_pause_ms: int = 300,
+    speaker_switch_pause_ms: int = 420,
+    paragraph_pause_ms: int = 650,
+) -> int:
+    """Pause cadence per Spec 7.2: paragraph=650ms, speaker switch=420ms, same speaker=300ms."""
+    if is_para_end:
+        return paragraph_pause_ms
+    if prev_speaker and next_speaker and prev_speaker != next_speaker:
+        return speaker_switch_pause_ms
+    return sentence_pause_ms
+
+
+def find_multirole_preview_start(
+    timeline: list[dict],
+    required_speakers: set[str],
+    window_sec: float = 60.0,
+) -> float:
+    """Find the cleanest segment-aligned start timestamp covering all required_speakers within window_sec."""
+    if not timeline:
+        return 0.0
+    best_start = 0.0
+    best_score = (-1, -1)  # (matched_required_count, speaker_switches)
+    for i, entry in enumerate(timeline):
+        start_t = float(entry["start_sec"])
+        end_t = start_t + window_sec
+        seen: set[str] = set()
+        switches = 0
+        prev_spk: str | None = None
+        for cur in timeline[i:]:
+            if float(cur["start_sec"]) >= end_t:
+                break
+            spk = str(cur.get("speaker", "narrator"))
+            seen.add(spk)
+            if prev_spk is not None and spk != prev_spk:
+                switches += 1
+            prev_spk = spk
+        matched = len(required_speakers.intersection(seen))
+        score = (matched, switches)
+        if score > best_score:
+            best_score = score
+            best_start = start_t
+    return round(best_start, 2)
+
+
+def concat_segments_to_mp3_with_timeline(
+    segment_items: list[tuple[Path, bool] | tuple[Path, bool, str]],
     output_mp3: Path,
     sentence_pause_ms: int = 300,
+    speaker_switch_pause_ms: int = 420,
     paragraph_pause_ms: int = 650,
     target_sr: int = 24000,
     bitrate: str = "128k",
-) -> int:
-    """Concatenate segment WAVs with 300ms/650ms silences, loudnorm (-16 LUFS), and encode MP3."""
+) -> tuple[int, list[dict]]:
+    """Concatenate segment WAVs with 300/420/650ms pauses, loudnorm (-16 LUFS), and return timeline."""
     if not segment_items:
         raise ValueError("segment_items must not be empty")
 
-    sent_silence = np.zeros(int(target_sr * sentence_pause_ms / 1000.0), dtype=np.float32)
-    para_silence = np.zeros(int(target_sr * paragraph_pause_ms / 1000.0), dtype=np.float32)
-
     pieces: list[np.ndarray] = []
-    for idx, (wav_path, is_para_end) in enumerate(segment_items):
+    timeline: list[dict] = []
+    cursor_sec = 0.0
+
+    for idx, item in enumerate(segment_items):
+        wav_path = item[0]
+        is_para_end = bool(item[1])
+        speaker = item[2] if len(item) >= 3 else "narrator"
+        next_speaker = (
+            segment_items[idx + 1][2]
+            if idx + 1 < len(segment_items) and len(segment_items[idx + 1]) >= 3
+            else None
+        )
+
         data, sr = sf.read(str(wav_path), dtype="float32", always_2d=False)
         if data.ndim > 1:
             data = data.mean(axis=1)
         data = _resample_linear(data, sr, target_sr)
+        dur = len(data) / float(target_sr)
+        timeline.append(
+            {
+                "seg_id": wav_path.stem,
+                "speaker": speaker,
+                "start_sec": round(cursor_sec, 3),
+                "end_sec": round(cursor_sec + dur, 3),
+            }
+        )
         pieces.append(data)
+        cursor_sec += dur
+
         if idx < len(segment_items) - 1:
-            pieces.append(para_silence if is_para_end else sent_silence)
+            pause_ms = compute_pause_ms(
+                is_para_end=is_para_end,
+                prev_speaker=speaker,
+                next_speaker=next_speaker,
+                sentence_pause_ms=sentence_pause_ms,
+                speaker_switch_pause_ms=speaker_switch_pause_ms,
+                paragraph_pause_ms=paragraph_pause_ms,
+            )
+            pieces.append(np.zeros(int(target_sr * pause_ms / 1000.0), dtype=np.float32))
+            cursor_sec += pause_ms / 1000.0
 
     combined = np.concatenate(pieces)
     output_mp3.parent.mkdir(parents=True, exist_ok=True)
@@ -109,7 +187,29 @@ def concat_segments_to_mp3(
             raise RuntimeError(f"FFmpeg loudnorm/MP3 failed: {res.stderr.strip()}")
 
     os.replace(tmp_mp3, output_mp3)
-    return max(1, int(round(get_audio_duration_sec(output_mp3))))
+    return max(1, int(round(get_audio_duration_sec(output_mp3)))), timeline
+
+
+def concat_segments_to_mp3(
+    segment_items: list[tuple[Path, bool] | tuple[Path, bool, str]],
+    output_mp3: Path,
+    sentence_pause_ms: int = 300,
+    speaker_switch_pause_ms: int = 420,
+    paragraph_pause_ms: int = 650,
+    target_sr: int = 24000,
+    bitrate: str = "128k",
+) -> int:
+    """Backward-compatible wrapper returning duration_sec."""
+    duration_sec, _ = concat_segments_to_mp3_with_timeline(
+        segment_items=segment_items,
+        output_mp3=output_mp3,
+        sentence_pause_ms=sentence_pause_ms,
+        speaker_switch_pause_ms=speaker_switch_pause_ms,
+        paragraph_pause_ms=paragraph_pause_ms,
+        target_sr=target_sr,
+        bitrate=bitrate,
+    )
+    return duration_sec
 
 
 def extract_preview_mp3(
